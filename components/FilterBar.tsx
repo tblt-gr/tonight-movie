@@ -6,14 +6,12 @@ import { AdvancedFilters } from "@/components/AdvancedFilters";
 import { useI18n } from "@/components/I18nProvider";
 import { MultiSelect } from "@/components/MultiSelect";
 import {
-  DEFAULT_FILTERS,
   SERVICE_ANY,
   exclusiveAnyService,
-  sortsFor,
+  sortChoices,
   type BrowseFilters,
   type BrowseMode,
-  type BrowseSort,
-  type BrowseOrder,
+  type SortChoice,
 } from "@/lib/browse";
 import { sourceOptions } from "@/lib/draw-state";
 import { summarizeNames } from "@/lib/services";
@@ -91,8 +89,20 @@ export function FilterBar({
     (filters.maxYear !== null ? 1 : 0) +
     (filters.genres.length > 0 ? 1 : 0);
 
-  const sortOptions = sortsFor(mode);
-  const sortValue = sortOptions.includes(filters.sort) ? filters.sort : DEFAULT_FILTERS.sort;
+  const choices = sortChoices(mode);
+  // A link can name a sort this source lacks, or a direction of the source order.
+  const choice =
+    choices.find((c) => c.sort === filters.sort && c.order === filters.order) ??
+    choices.find((c) => c.sort === filters.sort) ??
+    choices[0];
+  const choiceId = ({ sort, order }: SortChoice) => `${sort}-${order}`;
+  const choiceLabel = ({ sort, order }: SortChoice) => {
+    if (sort === "rank") {
+      return mode === "services" ? t.browse.sorts.popularity : t.browse.sorts.rank;
+    }
+    const direction = sort === "title" ? t.browse.titleOrders[order] : t.browse.orders[order];
+    return t.browse.sortChoice(t.browse.sorts[sort], direction);
+  };
 
   return (
     <div className="filters" role="search">
@@ -162,42 +172,24 @@ export function FilterBar({
           )}
         </div>
       </div>
-      <div className="filter">
+      <div className="filter filter-sort">
         <label htmlFor={`${ids}-sort`}>{t.browse.sort}</label>
         <select
           className="select"
           id={`${ids}-sort`}
-          value={sortValue}
-          onChange={(event) =>
-            update({
-              sort: event.target.value as BrowseSort,
-              order: event.target.value === "runtime" ? "asc" : "desc",
-            })
-          }
+          value={choiceId(choice)}
+          onChange={(event) => {
+            const next = choices.find((c) => choiceId(c) === event.target.value);
+            if (next) update(next);
+          }}
         >
-          {sortOptions.map((sort) => (
-            <option key={sort} value={sort}>
-              {mode === "services" && sort === "rank"
-                ? t.browse.sorts.popularity
-                : t.browse.sorts[sort]}
+          {choices.map((option) => (
+            <option key={choiceId(option)} value={choiceId(option)}>
+              {choiceLabel(option)}
             </option>
           ))}
         </select>
       </div>
-      {(sortValue === "runtime" || sortValue === "year" || sortValue === "rating") && (
-        <div className="filter">
-          <label htmlFor={`${ids}-order`}>{t.browse.order}</label>
-          <select
-            className="select"
-            id={`${ids}-order`}
-            value={filters.order}
-            onChange={(event) => update({ order: event.target.value as BrowseOrder })}
-          >
-            <option value="asc">{t.browse.orders.asc}</option>
-            <option value="desc">{t.browse.orders.desc}</option>
-          </select>
-        </div>
-      )}
       <div className="view-toggle" role="group" aria-label={t.browse.view}>
         <button
           type="button"

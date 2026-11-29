@@ -11,8 +11,8 @@ import {
   planListPage,
   seenIndex,
   serializeFilters,
+  sortChoices,
   sortShown,
-  sortsFor,
   type BrowseFilters,
   type Shown,
 } from "@/lib/browse";
@@ -115,10 +115,32 @@ describe("exclusiveAnyService", () => {
   });
 });
 
-describe("sortsFor", () => {
-  it("offers only the sorts the source can honour", () => {
-    expect(sortsFor("lists")).toEqual(["rank", "rating", "runtime", "title", "year"]);
-    expect(sortsFor("services")).toEqual(["rank", "rating", "runtime", "year"]);
+describe("sortChoices", () => {
+  const values = (mode: "lists" | "services") =>
+    sortChoices(mode).map(({ sort, order }) => `${sort} ${order}`);
+  const shared = [
+    "rank desc",
+    "rating desc",
+    "rating asc",
+    "runtime asc",
+    "runtime desc",
+    "year desc",
+    "year asc",
+  ];
+
+  it("offers each sort of the source in both directions, except its own order", () => {
+    expect(values("lists")).toEqual([...shared, "title asc", "title desc"]);
+    expect(values("services")).toEqual(shared);
+  });
+});
+
+describe("title order", () => {
+  it("defaults to A to Z and round-trips both directions", () => {
+    expect(parseFilters(new URLSearchParams("sort=title")).order).toBe("asc");
+    for (const order of ["asc", "desc"] as const) {
+      const query = serializeFilters(filters({ sort: "title", order }));
+      expect(parseFilters(new URLSearchParams(query)).order).toBe(order);
+    }
   });
 });
 
@@ -317,7 +339,7 @@ describe("planListPage", () => {
       [1, details({ tmdbId: 1 })],
       [2, details({ tmdbId: 2 })],
     ]);
-    const plan = planListPage(reversed, all, filters({ sort: "title" }), mine, 1, 10);
+    const plan = planListPage(reversed, all, filters({ sort: "title", order: "asc" }), mine, 1, 10);
     expect(plan.shown.map((item) => item.film.title)).toEqual(["A"]);
   });
   for (const sort of ["rating", "runtime"] as const) {
@@ -605,6 +627,9 @@ describe("sortShown", () => {
   });
   it("sorts by title ignoring case and accents", () => {
     expect(titles(sortShown([c, b, a], "title"))).toEqual(["alpha", "Béta", "Gamma"]);
+  });
+  it("sorts by title from Z to A", () => {
+    expect(titles(sortShown([b, a, c], "title", "desc"))).toEqual(["Gamma", "Béta", "alpha"]);
   });
   it("sorts by year, newest first", () => {
     expect(titles(sortShown([a, b, c], "year"))).toEqual(["alpha", "Béta", "Gamma"]);

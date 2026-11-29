@@ -311,8 +311,9 @@ export const en: Dictionary = {
     genre: "Genre",
     allGenres: "All genres",
     sort: "Sort",
-    order: "Order",
-    orders: { asc: "Ascending", desc: "Descending" },
+    orders: { asc: "ascending", desc: "descending" },
+    titleOrders: { asc: "A → Z", desc: "Z → A" },
+    sortChoice: (sort: string, order: string) => `${sort}: ${order}`,
     sorts: {
       rank: "Source order",
       popularity: "Popularity",

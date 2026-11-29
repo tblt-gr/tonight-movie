@@ -77,12 +77,26 @@ export const DEFAULT_FILTERS: BrowseFilters = {
   view: "grid",
 };
 
-const LIST_SORTS: BrowseSort[] = ["rank", "rating", "runtime", "title", "year"];
+const LIST_SORTS: BrowseSort[] = ["rank", "rating", "runtime", "year", "title"];
 // Runtime is ordered locally over loaded results; TMDB cannot sort by runtime.
 const SERVICES_SORTS: BrowseSort[] = ["rank", "rating", "runtime", "year"];
 
-export const sortsFor = (mode: BrowseMode): BrowseSort[] =>
-  mode === "lists" ? LIST_SORTS : SERVICES_SORTS;
+export const defaultOrder = (sort: BrowseSort): BrowseOrder =>
+  sort === "runtime" || sort === "title" ? "asc" : "desc";
+
+export type SortChoice = { sort: BrowseSort; order: BrowseOrder };
+
+/** One entry per sort and direction, the default direction first. */
+export const sortChoices = (mode: BrowseMode): SortChoice[] =>
+  (mode === "lists" ? LIST_SORTS : SERVICES_SORTS).flatMap((sort): SortChoice[] => {
+    const order = defaultOrder(sort);
+    // The source's own order is not reversible.
+    if (sort === "rank") return [{ sort, order }];
+    return [
+      { sort, order },
+      { sort, order: order === "asc" ? "desc" : "asc" },
+    ];
+  });
 
 const MAX_QUERY = 100;
 
@@ -120,9 +134,7 @@ export function parseFilters(params: URLSearchParams): BrowseFilters {
     order:
       params.get("order") === "asc" || params.get("order") === "desc"
         ? (params.get("order") as BrowseOrder)
-        : sort === "runtime"
-          ? "asc"
-          : "desc",
+        : defaultOrder(sort as BrowseSort),
     view: params.get("view") === "list" ? "list" : "grid",
   };
 }
@@ -141,8 +153,7 @@ export function serializeFilters(filters: BrowseFilters): string {
   if (filters.source) params.set("source", filters.source);
   if (filters.hideSeen) params.set("seen", "1");
   if (filters.sort !== DEFAULT_FILTERS.sort) params.set("sort", filters.sort);
-  if (filters.order !== (filters.sort === "runtime" ? "asc" : "desc"))
-    params.set("order", filters.order);
+  if (filters.order !== defaultOrder(filters.sort)) params.set("order", filters.order);
   if (filters.view !== DEFAULT_FILTERS.view) params.set("view", filters.view);
   return params.toString();
 }
@@ -255,7 +266,10 @@ function walkOrder(
   sort: BrowseSort,
   order: BrowseOrder,
 ): StoredFilm[] {
-  if (sort === "title") return [...films].sort((a, b) => collator.compare(a.title, b.title));
+  if (sort === "title") {
+    const sign = order === "asc" ? 1 : -1;
+    return [...films].sort((a, b) => sign * collator.compare(a.title, b.title));
+  }
   if (sort === "year")
     return [...films].sort((a, b) => nullsLast(a.year, b.year, order === "asc" ? 1 : -1));
   if (factSort(sort)) {
@@ -349,7 +363,7 @@ export function compareBrowseFilms(
   sort: BrowseSort,
   order: BrowseOrder,
 ): number {
-  if (sort === "title") return collator.compare(a.title, b.title);
+  if (sort === "title") return (order === "asc" ? 1 : -1) * collator.compare(a.title, b.title);
   if (sort === "rank") return 0;
   return nullsLast(a[sort], b[sort], order === "asc" ? 1 : -1);
 }
@@ -357,7 +371,7 @@ export function compareBrowseFilms(
 export function sortShown(
   items: Shown[],
   sort: BrowseSort,
-  order: BrowseOrder = sort === "runtime" ? "asc" : "desc",
+  order: BrowseOrder = defaultOrder(sort),
 ): Shown[] {
   const values = ({ film, detail }: Shown): SortValues => ({
     title: film.title,
