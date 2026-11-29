@@ -314,8 +314,9 @@ export const fr = {
     genre: "Genre",
     allGenres: "Tous les genres",
     sort: "Tri",
-    order: "Ordre",
-    orders: { asc: "Croissant", desc: "Décroissant" },
+    orders: { asc: "croissante", desc: "décroissante" },
+    titleOrders: { asc: "A → Z", desc: "Z → A" },
+    sortChoice: (sort: string, order: string) => `${sort} : ${order}`,
     sorts: {
       rank: "Ordre de la source",
       popularity: "Popularité",
