@@ -1,4 +1,5 @@
 import { useI18n } from "@/components/I18nProvider";
+import { GenrePicker } from "@/components/GenrePicker";
 import { RangeField } from "@/components/RangeField";
 import {
   DURATION_SCALE,
@@ -9,7 +10,6 @@ import {
   positionOf,
   yearScale,
 } from "@/lib/draw-state";
-import { GENRES } from "@/lib/genres";
 
 export type AdvancedValues = {
   hideSeen: boolean;
@@ -19,6 +19,7 @@ export type AdvancedValues = {
   minYear: number | null;
   maxYear: number | null;
   genres: string[];
+  excludedGenres: string[];
 };
 
 type Props = {
@@ -73,11 +74,6 @@ export function AdvancedFilters({
         side === "minYear",
       ),
     );
-  }
-
-  function toggleGenre(name: string, checked: boolean) {
-    const others = values.genres.filter((genre) => genre !== name);
-    onChange({ genres: checked ? [...others, name] : others });
   }
 
   return (
@@ -140,21 +136,11 @@ export function AdvancedFilters({
           <label htmlFor={`${id}-seen`}>{t.common.hideSeen}</label>
         </div>
       )}
-      <fieldset className="genre-field">
-        <legend>{t.filters.genres}</legend>
-        <div className="genre-chips">
-          {GENRES.map((genre) => (
-            <label key={genre.id} className="genre-chip">
-              <input
-                type="checkbox"
-                checked={values.genres.includes(genre.name)}
-                onChange={(event) => toggleGenre(genre.name, event.target.checked)}
-              />
-              <span>{t.genres[genre.name] ?? genre.name}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <GenrePicker
+        genres={values.genres}
+        excludedGenres={values.excludedGenres}
+        onChange={onChange}
+      />
       <button
         type="button"
         className={`button ${resetClassName}`}

@@ -94,4 +94,6 @@ export type DiscoverFilters = {
   maxYear: number | null;
   /** TMDB genre ids, a film matches when it has any of them. */
   genres: number[];
+  /** TMDB genre ids a film must not have. */
+  excludedGenres: number[];
 };

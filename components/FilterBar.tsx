@@ -60,7 +60,8 @@ export function FilterBar({
       filters.minRating !== null ||
       filters.minYear !== null ||
       filters.maxYear !== null ||
-      filters.genres.length > 0,
+      filters.genres.length > 0 ||
+      filters.excludedGenres.length > 0,
   );
 
   const serviceOptions = useMemo<ProviderInfo[]>(
@@ -87,7 +88,7 @@ export function FilterBar({
     (filters.minRating !== null ? 1 : 0) +
     (filters.minYear !== null ? 1 : 0) +
     (filters.maxYear !== null ? 1 : 0) +
-    (filters.genres.length > 0 ? 1 : 0);
+    (filters.genres.length > 0 || filters.excludedGenres.length > 0 ? 1 : 0);
 
   const choices = sortChoices(mode);
   // A link can name a sort this source lacks, or a direction of the source order.

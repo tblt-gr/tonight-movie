@@ -287,7 +287,11 @@ export const fr = {
     maxYear: "Sortie jusqu’en",
     maxYearNone: "Aujourd’hui",
     genres: "Genres",
-    reset: "Réinitialiser les filtres",
+    genresAll: "Tous les genres",
+    genresIncluded: (count: number) => `${count} inclus`,
+    genresExcluded: (count: number) => `${count} ${count > 1 ? "exclus" : "exclu"}`,
+    genreState: { neutral: "neutre", included: "inclus", excluded: "exclu" },
+    reset: "Réinitialiser",
   },
   offers: {
     label: "Où le regarder",

@@ -85,8 +85,16 @@ export function useGlobalSource({
       minYear: filters.minYear,
       maxYear: filters.maxYear,
       genres: genreIds(filters.genres),
+      excludedGenres: genreIds(filters.excludedGenres),
     }),
-    [filters.minDuration, filters.minRating, filters.minYear, filters.maxYear, filters.genres],
+    [
+      filters.minDuration,
+      filters.minRating,
+      filters.minYear,
+      filters.maxYear,
+      filters.genres,
+      filters.excludedGenres,
+    ],
   );
   const bounds = useMemo(
     () =>

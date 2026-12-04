@@ -39,6 +39,7 @@ const NO_FINE_FILTERS: Partial<Settings> = {
   minYear: null,
   maxYear: null,
   genres: [],
+  excludedGenres: [],
 };
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

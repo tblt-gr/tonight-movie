@@ -143,14 +143,20 @@ export function keepOrder<K extends string>(
 export function countActiveFilters(
   settings: Pick<
     Settings,
-    "minDuration" | "maxDuration" | "minRating" | "minYear" | "maxYear" | "genres"
+    | "minDuration"
+    | "maxDuration"
+    | "minRating"
+    | "minYear"
+    | "maxYear"
+    | "genres"
+    | "excludedGenres"
   >,
 ): number {
   return [
     settings.minDuration !== null || settings.maxDuration !== null,
     settings.minRating !== null,
     settings.minYear !== null || settings.maxYear !== null,
-    settings.genres.length > 0,
+    settings.genres.length > 0 || settings.excludedGenres.length > 0,
   ].filter(Boolean).length;
 }
 

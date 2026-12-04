@@ -75,6 +75,7 @@ describe("settings", () => {
       minYear: 1990,
       maxYear: null,
       genres: ["Drame"],
+      excludedGenres: ["Horreur"],
       excludeSeen: false,
       recentDraws: [],
       region: "BE",
@@ -86,6 +87,7 @@ describe("settings", () => {
       minRating: 7,
       minYear: 1990,
       genres: ["Drame"],
+      excludedGenres: ["Horreur"],
       excludeSeen: false,
     });
   });
@@ -104,8 +106,28 @@ describe("settings", () => {
       minDuration: null,
       minRating: null,
       genres: [],
+      excludedGenres: [],
       region: "FR",
     });
+  });
+
+  it("never keeps a genre both included and excluded", () => {
+    storage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        version: 1,
+        data: {
+          services: [],
+          sources: [],
+          maxDuration: null,
+          excludeSeen: true,
+          recentDraws: [],
+          genres: ["Drame"],
+          excludedGenres: ["Drame", "Horreur"],
+        },
+      }),
+    );
+    expect(loadSettings()).toMatchObject({ genres: ["Drame"], excludedGenres: ["Horreur"] });
   });
 
   it("starts without a country so the browser language can suggest one", () => {

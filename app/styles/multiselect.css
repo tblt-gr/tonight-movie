@@ -112,13 +112,14 @@
   margin: 0;
   padding: 0;
 }
+/* Lines up with the outer edge of the input's focus ring (3px outline, 3px offset). */
 .multiselect-popup {
   position: absolute;
   top: 100%;
-  left: 0;
-  right: 0;
+  left: -6px;
+  right: -6px;
   z-index: 5;
-  margin-top: var(--s1);
+  margin-top: calc(6px + var(--s1));
   max-height: 320px;
   overflow-y: auto;
   border: 2px solid var(--text);
