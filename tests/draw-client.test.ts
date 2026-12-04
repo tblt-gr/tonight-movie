@@ -22,7 +22,9 @@ describe("createDrawClient", () => {
   });
 
   it("sends excluded genres to the discover route", async () => {
-    const fetcher = vi.fn((_url: string) => json({ page: 1, totalPages: 1, results: [] }));
+    const fetcher = vi.fn<(url: string) => Promise<Response>>(() =>
+      json({ page: 1, totalPages: 1, results: [] }),
+    );
     const { deps } = createDrawClient(asFetch(fetcher));
     await deps.discover([8], null, 1, {
       minRuntime: null,
