@@ -11,7 +11,6 @@ import { useI18n } from "@/components/I18nProvider";
 import {
   DEFAULT_FILTERS,
   PAGE_SIZE,
-  filterGlobalResults,
   isSeen,
   offersForCard,
   parseFilters,
@@ -147,7 +146,7 @@ export function FilmBrowser() {
     details,
   });
   const { plan } = list;
-  const { global, key: globalKey } = source;
+  const { global, plan: globalPlan } = source;
   const failed = mode === "services" && source.failed;
   const busy = !ready || (mode === "lists" ? list.busy : source.busy);
 
@@ -171,26 +170,21 @@ export function FilmBrowser() {
         seen: film.seen || isSeen(seen, film),
       }));
     }
-    if (!global || global.key !== globalKey) return [];
-    const visible = filterGlobalResults(global.results, seen, filters.hideSeen).slice(0, limit);
-    return visible.map((movie) => {
-      const detail = details.get(movie.tmdbId);
-      const loaded = typeof detail === "object" ? detail : undefined;
-      return {
-        id: `tmdb:${movie.tmdbId}`,
-        tmdbId: movie.tmdbId,
-        title: movie.title,
-        year: movie.year,
-        poster: movie.poster,
-        rating: movie.rating,
-        runtime: loaded?.runtime ?? null,
-        offers: cardOffers(loaded),
-        uncertain: false,
-        seen: isSeen(seen, movie),
-      };
-    });
+    if (!globalPlan) return [];
+    return globalPlan.shown.map(({ movie, detail, uncertain }) => ({
+      id: `tmdb:${movie.tmdbId}`,
+      tmdbId: movie.tmdbId,
+      title: movie.title,
+      year: movie.year,
+      poster: movie.poster,
+      rating: movie.rating,
+      runtime: detail?.runtime ?? null,
+      offers: cardOffers(detail),
+      uncertain,
+      seen: isSeen(seen, movie),
+    }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `cardOffers` only reads `services` and `filters.services`.
-  }, [mode, plan, filters.hideSeen, global, globalKey, seen, limit, services, filters.services]);
+  }, [mode, plan, globalPlan, seen, services, filters.services]);
 
   const toggleSeen = async (card: CardFilm) => {
     await library.setSeen(
@@ -210,12 +204,7 @@ export function FilmBrowser() {
   const resetFilters = () =>
     update({ ...DEFAULT_FILTERS, source: filters.source, view: filters.view });
 
-  const more =
-    mode === "lists"
-      ? plan.done && !plan.exhausted
-      : global !== null &&
-        (filterGlobalResults(global.results, seen, filters.hideSeen).length > limit ||
-          global.page < global.totalPages);
+  const more = mode === "lists" ? plan.done && !plan.exhausted : source.more;
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const sentinelShown = more && !busy && cards.length > 0;
   useEffect(() => {

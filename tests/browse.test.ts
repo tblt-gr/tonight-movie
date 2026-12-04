@@ -6,6 +6,7 @@ import {
   exclusiveAnyService,
   filterGlobalResults,
   parseFilters,
+  planGlobalPage,
   needsFullSort,
   offersForCard,
   planListPage,
@@ -14,6 +15,7 @@ import {
   sortChoices,
   sortShown,
   type BrowseFilters,
+  type DetailState,
   type Shown,
 } from "@/lib/browse";
 import type { StoredFilm } from "@/lib/storage/schema";
@@ -665,5 +667,68 @@ describe("global results", () => {
     ];
     expect(filterGlobalResults(results, index, true).map((m) => m.tmdbId)).toEqual([5]);
     expect(filterGlobalResults(results, index, false)).toHaveLength(3);
+  });
+});
+
+describe("global page", () => {
+  const movie = (tmdbId: number): MovieSummary => ({
+    tmdbId,
+    title: `Film ${tmdbId}`,
+    originalTitle: null,
+    year: 2000,
+    poster: null,
+    rating: null,
+  });
+  const noSeen = seenIndex([]);
+  const ids = (shown: { movie: MovieSummary }[]) => shown.map(({ movie }) => movie.tmdbId);
+
+  it("drops a discover match rented on the service and streamed elsewhere", () => {
+    const rented = details({
+      offers: [
+        { id: "2", name: "Apple TV", icon: null, type: "RENT", url: null },
+        { id: "337", name: "Disney Plus", icon: null, type: "FLATRATE", url: null },
+      ],
+    });
+    const known = new Map([
+      [1, details()],
+      [2, rented],
+    ]);
+    const plan = planGlobalPage(
+      [movie(1), movie(2)],
+      known,
+      noSeen,
+      false,
+      new Set(["8", "2"]),
+      30,
+    );
+    expect(ids(plan.shown)).toEqual([1]);
+    expect(plan.pending).toEqual([]);
+    expect(plan.rest).toBe(false);
+  });
+
+  it("flags a failed lookup or unknown offers instead of hiding them", () => {
+    const known = new Map<number, DetailState>([
+      [1, "failed"],
+      [2, details({ offers: [], availabilityStatus: "unknown" })],
+    ]);
+    const plan = planGlobalPage([movie(1), movie(2)], known, noSeen, false, mine, 30);
+    expect(plan.shown.map(({ uncertain }) => uncertain)).toEqual([true, true]);
+  });
+
+  it("shows nothing past a film still being looked up", () => {
+    const known = new Map([
+      [1, details()],
+      [3, details()],
+    ]);
+    const plan = planGlobalPage([movie(1), movie(2), movie(3)], known, noSeen, false, mine, 30);
+    expect(ids(plan.shown)).toEqual([1]);
+    expect(plan.pending.map((m) => m.tmdbId)).toEqual([2]);
+  });
+
+  it("stops at the limit and reports the results left", () => {
+    const known = new Map([1, 2, 3].map((id) => [id, details()] as const));
+    const plan = planGlobalPage([movie(1), movie(2), movie(3)], known, noSeen, false, mine, 2);
+    expect(ids(plan.shown)).toEqual([1, 2]);
+    expect(plan.rest).toBe(true);
   });
 });
