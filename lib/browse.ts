@@ -415,3 +415,47 @@ export function filterGlobalResults(
   if (!hideSeen) return results;
   return results.filter((movie) => !isSeen(seen, movie));
 }
+
+export type GlobalShown = { movie: MovieSummary; detail?: MovieDetails; uncertain: boolean };
+
+export type GlobalPlan = {
+  shown: GlobalShown[];
+  /** Films to look up before the page can go on, in result order. */
+  pending: MovieSummary[];
+  /** Results remain past the ones judged. */
+  rest: boolean;
+};
+
+/**
+ * TMDB discover matches the providers through any offer, rent and buy included, and the
+ * streaming types through any provider: a film rented on a chosen service and streamed
+ * elsewhere passes. Its details settle it. A failed lookup or unknown offers stay, flagged.
+ */
+export function planGlobalPage(
+  results: MovieSummary[],
+  details: ReadonlyMap<number, DetailState>,
+  seen: SeenIndex,
+  hideSeen: boolean,
+  providers: ReadonlySet<string>,
+  limit: number,
+): GlobalPlan {
+  const shown: GlobalShown[] = [];
+  const pending: MovieSummary[] = [];
+  const candidates = filterGlobalResults(results, seen, hideSeen);
+  let judged = 0;
+  for (const movie of candidates) {
+    if (shown.length + pending.length >= limit) break;
+    judged++;
+    const detail = details.get(movie.tmdbId);
+    if (detail === undefined) pending.push(movie);
+    // Nothing past a film still being looked up is shown, so the order never shifts.
+    else if (pending.length > 0) continue;
+    else if (detail === "failed") shown.push({ movie, uncertain: true });
+    else if (detail.availabilityStatus === "unknown")
+      shown.push({ movie, detail, uncertain: true });
+    else if (availabilityOn(detail, providers) === "available") {
+      shown.push({ movie, detail, uncertain: false });
+    }
+  }
+  return { shown, pending, rest: judged < candidates.length };
+}

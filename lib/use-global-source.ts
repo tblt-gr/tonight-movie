@@ -2,19 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  filterGlobalResults,
+  planGlobalPage,
   type SeenIndex,
   type BrowseFilters,
   type BrowseSort,
   type DetailState,
 } from "@/lib/browse";
-import { cachedDetails, fetchDetails, fetchDiscover, mapLimit } from "@/lib/browse-client";
+import { fetchDetails, fetchDiscover, mapLimit } from "@/lib/browse-client";
 import { genreIds } from "@/lib/genres";
 import { runtimeBounds, startWalk, walkDone, walkStep, type RuntimeWalk } from "@/lib/runtime-walk";
 import type { Locale } from "@/lib/i18n/config";
 import type { MovieSummary } from "@/lib/types";
 import { tmdbClient } from "@/lib/tmdb-client";
 import { MAX_PROVIDERS, type DiscoverSort } from "@/lib/validation";
+
+/** Discover pages in a row that add no confirmed film before the source counts as spent. */
+const MAX_BARREN_PAGES = 5;
 
 const DISCOVER_SORT: Record<BrowseSort, DiscoverSort> = {
   rank: "popularity",
@@ -70,6 +73,7 @@ export function useGlobalSource({
     const chosen = filters.services.filter((id) => /^\d+$/.test(id)).map(Number);
     return (chosen.length > 0 ? chosen : own).slice(0, MAX_PROVIDERS);
   }, [ownServices, filters.services]);
+  const providerIds = useMemo(() => new Set(providers.map(String)), [providers]);
   const discoverSort: DiscoverSort =
     filters.order === "asc" && (filters.sort === "rating" || filters.sort === "year")
       ? `${filters.sort}-asc`
@@ -98,6 +102,7 @@ export function useGlobalSource({
     if (lastRetry.current !== retry) {
       lastRetry.current = retry;
       tmdbClient.retryFailures();
+      for (const [id, detail] of details) if (detail === "failed") details.delete(id);
     }
     const controller = new AbortController();
     const { signal } = controller;
@@ -114,34 +119,46 @@ export function useGlobalSource({
             };
       setFailedKey(null);
       setGlobal(state);
-      const enrich = (snapshot: GlobalState) => {
-        return mapLimit(
-          filterGlobalResults(snapshot.results, seen, filters.hideSeen)
-            .slice(0, limit)
-            .filter(
-              (movie) => !details.has(movie.tmdbId) || !cachedDetails(movie.tmdbId, lang, region),
-            ),
+      const plan = () =>
+        planGlobalPage(state.results, details, seen, filters.hideSeen, providerIds, limit);
+      const lookUp = (movies: MovieSummary[]) =>
+        mapLimit(
+          movies,
           4,
           async (movie) => {
             try {
               const detail = await fetchDetails(movie.tmdbId, signal, lang, region);
-              if (!signal.aborted) {
-                details.set(movie.tmdbId, detail);
-                setGlobal((current) => (current?.key === key ? { ...current } : current));
-              }
+              if (!signal.aborted) details.set(movie.tmdbId, detail);
             } catch {
-              return;
+              if (!signal.aborted) details.set(movie.tmdbId, "failed");
             }
           },
           signal,
         );
-      };
-      await enrich(state);
-      if (signal.aborted) return;
-      while (
-        filterGlobalResults(state.results, seen, filters.hideSeen).length < limit &&
-        state.page < state.totalPages
-      ) {
+      // Pages read in a row that confirmed no film: a service whose discover matches are
+      // all rentals would otherwise be walked to the last page, one lookup per film.
+      let barren = 0;
+      let confirmed = 0;
+      for (;;) {
+        const current = plan();
+        if (current.pending.length > 0) {
+          setBusy(true);
+          await lookUp(current.pending);
+          if (signal.aborted) return;
+          setGlobal((value) => (value?.key === key ? { ...value } : value));
+          continue;
+        }
+        if (current.shown.length > confirmed) {
+          confirmed = current.shown.length;
+          barren = 0;
+        }
+        if (current.shown.length >= limit || state.page >= state.totalPages) break;
+        if (barren >= MAX_BARREN_PAGES) {
+          state = { ...state, totalPages: state.page };
+          globalRef.current = state;
+          setGlobal(state);
+          break;
+        }
         setBusy(true);
         let step: { results: MovieSummary[]; totalPages: number; walk?: RuntimeWalk };
         try {
@@ -193,8 +210,7 @@ export function useGlobalSource({
         };
         globalRef.current = state;
         setGlobal(state);
-        await enrich(state);
-        if (signal.aborted) return;
+        barren++;
       }
       setBusy(false);
     })();
@@ -202,6 +218,7 @@ export function useGlobalSource({
   }, [
     enabled,
     providers,
+    providerIds,
     key,
     limit,
     seen,
@@ -218,17 +235,24 @@ export function useGlobalSource({
 
   const current = global?.key === key;
   const failed = failedKey === key;
+  // Read on every render: lookups fill the shared details map in place.
+  const plan = current
+    ? planGlobalPage(global.results, details, seen, filters.hideSeen, providerIds, limit)
+    : null;
   return {
     global: current ? global : null,
+    plan,
     key,
     busy:
       enabled &&
       providers.length > 0 &&
       !failed &&
-      (!current ||
+      (plan === null ||
         busy ||
-        (filterGlobalResults(global.results, seen, filters.hideSeen).length < limit &&
-          global.page < global.totalPages)),
+        plan.pending.length > 0 ||
+        (plan.shown.length < limit && global!.page < global!.totalPages)),
+    /** More films can follow the ones shown. */
+    more: plan !== null && (plan.rest || global!.page < global!.totalPages),
     failed,
   };
 }
