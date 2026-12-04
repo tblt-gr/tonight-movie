@@ -284,6 +284,11 @@ export const en: Dictionary = {
     maxYear: "Released until",
     maxYearNone: "Today",
     genres: "Genres",
+    genresAll: "All genres",
+    genresIncluded: (count: number) => `${count} included`,
+    genresExcluded: (count: number) => `${count} excluded`,
+    genreState: { neutral: "neutral", included: "included", excluded: "excluded" },
+    genresHelp: "Click once to include a genre, twice to exclude it, three times to clear it.",
     reset: "Reset filters",
   },
   offers: {
