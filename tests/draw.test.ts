@@ -6,6 +6,7 @@ import {
   MAX_MISSES,
   SERVICES_SOURCE_ID,
   TARGET_AVAILABLE,
+  discoverFilters,
   drawFilm,
   effectiveSources,
   tmdbKey,
@@ -66,6 +67,7 @@ const settings = {
   minYear: null,
   maxYear: null,
   genres: [] as string[],
+  excludedGenres: [] as string[],
   excludeSeen: true,
   recentDraws: [] as string[],
 };
@@ -216,6 +218,41 @@ describe("drawFilm from lists", () => {
       deps,
     );
     expect(result).toMatchObject({ status: "found", key: "k6" });
+  });
+
+  it("skips films that have an excluded genre", async () => {
+    const { deps } = makeDeps({
+      1: details(1, { genres: ["Drame", "Horreur"] }),
+      2: details(2, { genres: ["Drame"] }),
+    });
+    const result = await drawFilm(
+      {
+        settings: { ...settings, excludedGenres: ["Horreur"] },
+        films: [1, 2].map((id) => stored(id)),
+        lists,
+      },
+      deps,
+    );
+    expect(result).toMatchObject({ status: "found", key: "k2" });
+  });
+
+  it("lets an excluded genre win over an included one", async () => {
+    const { deps } = makeDeps({ 1: details(1, { genres: ["Drame", "Horreur"] }) });
+    const result = await drawFilm(
+      {
+        settings: { ...settings, genres: ["Drame"], excludedGenres: ["Horreur"] },
+        films: [stored(1)],
+        lists,
+      },
+      deps,
+    );
+    expect(result).toMatchObject({ status: "none", reason: "no-match" });
+  });
+
+  it("asks TMDB to leave excluded genres out", () => {
+    expect(discoverFilters({ ...settings, excludedGenres: ["Horreur"] }).excludedGenres).toEqual([
+      27,
+    ]);
   });
 
   it("reports no-match when only the fine filters reject films", async () => {

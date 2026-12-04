@@ -61,6 +61,7 @@ export type DrawInput = {
     | "minYear"
     | "maxYear"
     | "genres"
+    | "excludedGenres"
     | "excludeSeen"
     | "recentDraws"
   >;
@@ -84,7 +85,10 @@ export function effectiveSources(sources: string[], lists: Pick<StoredList, "id"
 
 /** What the settings ask TMDB to narrow a discover call by. */
 export function discoverFilters(
-  settings: Pick<Settings, "minDuration" | "minRating" | "minYear" | "maxYear" | "genres">,
+  settings: Pick<
+    Settings,
+    "minDuration" | "minRating" | "minYear" | "maxYear" | "genres" | "excludedGenres"
+  >,
 ): DiscoverFilters {
   return {
     minRuntime: settings.minDuration,
@@ -92,6 +96,7 @@ export function discoverFilters(
     minYear: settings.minYear,
     maxYear: settings.maxYear,
     genres: genreIds(settings.genres),
+    excludedGenres: genreIds(settings.excludedGenres),
   };
 }
 
@@ -122,7 +127,8 @@ function figuresVerdict(film: Figures, settings: DrawInput["settings"]): Rejecti
 }
 
 const fitsGenres = (film: MovieDetails, settings: DrawInput["settings"]) =>
-  settings.genres.length === 0 || film.genres.some((name) => settings.genres.includes(name));
+  !film.genres.some((name) => settings.excludedGenres.includes(name)) &&
+  (settings.genres.length === 0 || film.genres.some((name) => settings.genres.includes(name)));
 
 const titleYear = (title: string, year: number | null) => `${normalizeTitle(title)}|${year ?? ""}`;
 

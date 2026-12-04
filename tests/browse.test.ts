@@ -65,6 +65,7 @@ describe("URL state", () => {
       maxDuration: 120,
       services: ["8", "119"],
       genres: ["Drame", "Thriller"],
+      excludedGenres: ["Horreur", "Western"],
       source: "watchlist",
       minDuration: 60,
       minRating: 6.5,
@@ -93,6 +94,15 @@ describe("URL state", () => {
   it("leaves the URL empty for the defaults", () => {
     expect(serializeFilters(DEFAULT_FILTERS)).toBe("");
     expect(parseFilters(new URLSearchParams(""))).toEqual(DEFAULT_FILTERS);
+  });
+
+  it("writes excluded genres to nogenres and drops unknown ones", () => {
+    expect(serializeFilters(filters({ excludedGenres: ["Horreur", "Western"] }))).toBe(
+      "nogenres=Horreur%2CWestern",
+    );
+    expect(parseFilters(new URLSearchParams("nogenres=nope,Horreur")).excludedGenres).toEqual([
+      "Horreur",
+    ]);
   });
 
   it("falls back to the defaults for invalid values", () => {
@@ -266,6 +276,21 @@ describe("classifyListFilm", () => {
     expect(verdict({ minYear: 2010 })).toBe("hide");
     expect(verdict({ maxYear: 1990 })).toBe("hide");
     expect(verdict({ minYear: 1990, maxYear: 2010 })).toBe("show");
+  });
+
+  it("hides a film with an excluded genre, even when another genre is included", () => {
+    const film = stored({ title: "A" });
+    expect(
+      classifyListFilm(film, details(), filters({ excludedGenres: ["Drame"] }), mine).verdict,
+    ).toBe("hide");
+    expect(
+      classifyListFilm(
+        film,
+        details({ genres: ["Drame", "Horreur"] }),
+        filters({ genres: ["Drame"], excludedGenres: ["Horreur"] }),
+        mine,
+      ).verdict,
+    ).toBe("hide");
   });
 
   it("filters on genre", () => {

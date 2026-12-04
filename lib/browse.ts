@@ -53,6 +53,8 @@ export type BrowseFilters = {
   services: string[];
   /** Genre names; a film matches when it has any of them. */
   genres: string[];
+  /** Genre names a film must not have. */
+  excludedGenres: string[];
   /** A saved list id or the services source; empty follows the draw settings. */
   source: string;
   hideSeen: boolean;
@@ -70,6 +72,7 @@ export const DEFAULT_FILTERS: BrowseFilters = {
   maxYear: null,
   services: [],
   genres: [],
+  excludedGenres: [],
   source: "",
   hideSeen: false,
   sort: "rank",
@@ -111,6 +114,9 @@ const year = (raw: string | null) => {
   return value !== null && value >= FIRST_YEAR && value <= new Date().getFullYear() ? value : null;
 };
 
+const genreNames = (raw: string | null) =>
+  (raw ?? "").split(",").filter((name) => GENRES.some((genre) => genre.name === name));
+
 export function parseFilters(params: URLSearchParams): BrowseFilters {
   const rating = params.get("rating");
   const services = [
@@ -125,9 +131,8 @@ export function parseFilters(params: URLSearchParams): BrowseFilters {
     minYear: year(params.get("from")),
     maxYear: year(params.get("until")),
     services,
-    genres: (params.get("genres") ?? "")
-      .split(",")
-      .filter((name) => GENRES.some((genre) => genre.name === name)),
+    genres: genreNames(params.get("genres")),
+    excludedGenres: genreNames(params.get("nogenres")),
     source: /^[\w-]{1,64}$/.test(params.get("source") ?? "") ? params.get("source")! : "",
     hideSeen: params.get("seen") === "1",
     sort: LIST_SORTS.includes(sort as BrowseSort) ? (sort as BrowseSort) : DEFAULT_FILTERS.sort,
@@ -150,6 +155,7 @@ export function serializeFilters(filters: BrowseFilters): string {
   if (filters.maxYear !== null) params.set("until", String(filters.maxYear));
   if (filters.services.length > 0) params.set("service", filters.services.join(","));
   if (filters.genres.length > 0) params.set("genres", filters.genres.join(","));
+  if (filters.excludedGenres.length > 0) params.set("nogenres", filters.excludedGenres.join(","));
   if (filters.source) params.set("source", filters.source);
   if (filters.hideSeen) params.set("seen", "1");
   if (filters.sort !== DEFAULT_FILTERS.sort) params.set("sort", filters.sort);
@@ -216,6 +222,7 @@ export function classifyListFilm(
   if (filters.genres.length > 0 && !filters.genres.some((name) => detail.genres.includes(name))) {
     return HIDE;
   }
+  if (filters.excludedGenres.some((name) => detail.genres.includes(name))) return HIDE;
 
   if (anyService) return detail.availabilityStatus === "unknown" ? FLAGGED : SHOW;
   if (detail.availabilityStatus === "unknown") return unsure;
