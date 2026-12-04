@@ -291,8 +291,7 @@ export const fr = {
     genresIncluded: (count: number) => `${count} inclus`,
     genresExcluded: (count: number) => `${count} ${count > 1 ? "exclus" : "exclu"}`,
     genreState: { neutral: "neutre", included: "inclus", excluded: "exclu" },
-    genresHelp: "Un clic inclut le genre, un deuxième l’exclut, un troisième l’annule.",
-    reset: "Réinitialiser les filtres",
+    reset: "Réinitialiser",
   },
   offers: {
     label: "Où le regarder",

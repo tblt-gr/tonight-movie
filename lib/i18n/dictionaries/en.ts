@@ -288,8 +288,7 @@ export const en: Dictionary = {
     genresIncluded: (count: number) => `${count} included`,
     genresExcluded: (count: number) => `${count} excluded`,
     genreState: { neutral: "neutral", included: "included", excluded: "excluded" },
-    genresHelp: "Click once to include a genre, twice to exclude it, three times to clear it.",
-    reset: "Reset filters",
+    reset: "Reset",
   },
   offers: {
     label: "Where to watch",

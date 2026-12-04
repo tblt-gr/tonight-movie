@@ -18,7 +18,7 @@ type Lists = { genres: string[]; excludedGenres: string[] };
 type Props = Lists & { onChange: (next: Lists) => void };
 
 const GAP = 4;
-const PREFERRED_HEIGHT = 360;
+const PREFERRED_HEIGHT = 320;
 
 /**
  * Where the panel goes: under the button, or above it when there is more room there. The
@@ -147,11 +147,7 @@ export function GenrePicker({ genres, excludedGenres, onChange }: Props) {
         style={place}
         onKeyDown={onPanelKeyDown}
       >
-        <ul
-          className="genre-picker-list"
-          aria-labelledby={`${ids}-label`}
-          aria-describedby={`${ids}-help`}
-        >
+        <ul className="genre-picker-list" aria-labelledby={`${ids}-label`}>
           {GENRES.map((genre, index) => {
             const state = genreState(genre.name, genres, excludedGenres);
             const name = t.genres[genre.name] ?? genre.name;
@@ -182,9 +178,6 @@ export function GenrePicker({ genres, excludedGenres, onChange }: Props) {
             );
           })}
         </ul>
-        <p id={`${ids}-help`} className="genre-picker-help">
-          {t.filters.genresHelp}
-        </p>
       </div>
       <p className="sr-only" aria-live="polite">
         {announcement}

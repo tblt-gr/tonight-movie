@@ -452,30 +452,32 @@ body:has(.draw-page[data-room="dark"]) .site-header,
   gap: 6px;
   align-content: start;
 }
+/* Matches the `.select` fields: same height, border, padding and chevron size. */
 .genre-picker-button {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
-  min-height: 44px;
-  padding: 0 var(--s3);
-  border: 1px solid var(--line);
+  height: 48px;
+  padding: 0 var(--s3) 0 var(--s4);
+  border: 2px solid var(--text);
   border-radius: 0;
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   font: inherit;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
 }
-.genre-picker-button:hover,
+/* Open, it keeps the focus ring the services field shows while its list is open. */
 .genre-picker-button[aria-expanded="true"] {
-  border-color: var(--text);
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 .genre-picker-button svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   transition: transform var(--cut) steps(2);
 }
 .genre-picker-button[aria-expanded="true"] svg {
@@ -504,26 +506,28 @@ body:has(.draw-page[data-room="dark"]) .site-header,
   overflow-y: auto;
   list-style: none;
 }
+/* Rows follow `.multiselect-option`: same padding, weight, selected fill and active ring. */
 .genre-picker-row {
   display: flex;
   align-items: center;
   gap: var(--s3);
   width: 100%;
-  min-height: 40px;
-  padding: 0 var(--s3);
+  min-height: 48px;
+  padding: var(--s2) var(--s4);
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   text-align: left;
   cursor: pointer;
 }
-.genre-picker-row:hover {
+.genre-picker-row:not([data-state="neutral"]) {
   background: var(--panel);
 }
+.genre-picker-row:hover,
 .genre-picker-row:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
@@ -553,13 +557,6 @@ body:has(.draw-page[data-room="dark"]) .site-header,
 .genre-picker-row[data-state="excluded"] .genre-picker-name {
   color: var(--muted);
   text-decoration: line-through;
-}
-.genre-picker-help {
-  margin: 0;
-  padding: var(--s2) var(--s3);
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 13px;
 }
 .draw-filters-reset {
   grid-column: 1 / -1;
