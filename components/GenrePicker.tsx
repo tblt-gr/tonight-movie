@@ -18,6 +18,8 @@ type Lists = { genres: string[]; excludedGenres: string[] };
 type Props = Lists & { onChange: (next: Lists) => void };
 
 const GAP = 4;
+/** How far the open button's focus ring reaches: a 3px outline 3px away, as in draw.css. */
+const RING = 6;
 const PREFERRED_HEIGHT = 320;
 
 /**
@@ -26,14 +28,16 @@ const PREFERRED_HEIGHT = 320;
  */
 function placeUnder(button: HTMLElement): CSSProperties {
   const rect = button.getBoundingClientRect();
-  const below = window.innerHeight - rect.bottom - GAP * 2;
-  const above = rect.top - GAP * 2;
+  const below = window.innerHeight - rect.bottom - RING - GAP * 2;
+  const above = rect.top - RING - GAP * 2;
   const under = below >= PREFERRED_HEIGHT || below >= above;
   return {
-    left: rect.left,
-    width: rect.width,
+    left: rect.left - RING,
+    width: rect.width + RING * 2,
     maxHeight: Math.min(PREFERRED_HEIGHT, under ? below : above),
-    ...(under ? { top: rect.bottom + GAP } : { bottom: window.innerHeight - rect.top + GAP }),
+    ...(under
+      ? { top: rect.bottom + RING + GAP }
+      : { bottom: window.innerHeight - rect.top + RING + GAP }),
   };
 }
 
