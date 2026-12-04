@@ -63,6 +63,7 @@ describe("validation", () => {
     ["/api/discover?providers=8&minRating=11"],
     ["/api/discover?providers=8&minRating=7.3"],
     ["/api/discover?providers=8&genres=abc"],
+    ["/api/discover?providers=8&withoutGenres=abc"],
     ["/api/discover?providers=8&minYear=1700"],
     ["/api/discover?providers=8&sort=revenue"],
     ["/api/discover?providers=8&sort=rating&sort=year"],
@@ -332,6 +333,14 @@ describe("routes", () => {
     expect(params.get("primary_release_date.gte")).toBe("1990-01-01");
     expect(params.get("primary_release_date.lte")).toBe("2010-12-31");
     expect(params.get("with_genres")).toBe("18|35");
+  });
+
+  it("asks TMDB discover to leave excluded genres out", async () => {
+    reply({ results: [] });
+    await discover(req("/api/discover?providers=8&withoutGenres=99,27"));
+    const params = new URL(fetchMock.mock.calls[0][0]).searchParams;
+    expect(params.get("without_genres")).toBe("27|99");
+    expect(params.has("with_genres")).toBe(false);
   });
 
   it("sends the token as a header only, never in the URL, with the 24 h revalidation", async () => {

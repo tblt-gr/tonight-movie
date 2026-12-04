@@ -85,12 +85,10 @@ export function parseRegionOnly(searchParams: URLSearchParams): string {
   return region(pick(searchParams, ["region"])("region"));
 }
 
-function genreList(raw: string): number[] {
+function genreList(raw: string, field: string): number[] {
   const parts = raw.split(",");
-  if (parts.length > MAX_GENRES) throw bad(`genres accepts at most ${MAX_GENRES} ids`);
-  return [...new Set(parts.map((part) => integer(part, "genres", 1, 999_999)))].sort(
-    (a, b) => a - b,
-  );
+  if (parts.length > MAX_GENRES) throw bad(`${field} accepts at most ${MAX_GENRES} ids`);
+  return [...new Set(parts.map((part) => integer(part, field, 1, 999_999)))].sort((a, b) => a - b);
 }
 
 export function parseDiscover(searchParams: URLSearchParams) {
@@ -102,6 +100,7 @@ export function parseDiscover(searchParams: URLSearchParams) {
     "minYear",
     "maxYear",
     "genres",
+    "withoutGenres",
     "page",
     "sort",
     "lang",
@@ -122,6 +121,7 @@ export function parseDiscover(searchParams: URLSearchParams) {
   const rawMinYear = get("minYear");
   const rawMaxYear = get("maxYear");
   const rawGenres = get("genres");
+  const rawWithoutGenres = get("withoutGenres");
   const lastYear = new Date().getFullYear() + MAX_FUTURE_YEARS;
   if (rawRating !== null && !/^(\d|10)(\.5)?$/.test(rawRating)) throw bad("minRating is invalid");
   const rawPage = get("page");
@@ -138,7 +138,8 @@ export function parseDiscover(searchParams: URLSearchParams) {
         rawMinYear === null ? null : integer(rawMinYear, "minYear", FIRST_FILM_YEAR, lastYear),
       maxYear:
         rawMaxYear === null ? null : integer(rawMaxYear, "maxYear", FIRST_FILM_YEAR, lastYear),
-      genres: rawGenres === null ? [] : genreList(rawGenres),
+      genres: rawGenres === null ? [] : genreList(rawGenres, "genres"),
+      excludedGenres: rawWithoutGenres === null ? [] : genreList(rawWithoutGenres, "withoutGenres"),
     } satisfies DiscoverFilters,
     page: rawPage === null ? 1 : integer(rawPage, "page", 1, MAX_PAGE),
     sort: sort as DiscoverSort,

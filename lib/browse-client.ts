@@ -64,6 +64,9 @@ export function fetchDiscover(
   if (filters.minYear !== null) params.set("minYear", String(filters.minYear));
   if (filters.maxYear !== null) params.set("maxYear", String(filters.maxYear));
   if (filters.genres.length > 0) params.set("genres", filters.genres.join(","));
+  if (filters.excludedGenres.length > 0) {
+    params.set("withoutGenres", filters.excludedGenres.join(","));
+  }
   params.set("page", String(page));
   params.set("sort", sort);
   if (lang !== DEFAULT_LOCALE) params.set("lang", lang);

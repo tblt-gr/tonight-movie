@@ -73,6 +73,9 @@ export function createDrawClient(
       if (filters?.minYear) params.set("minYear", String(filters.minYear));
       if (filters?.maxYear) params.set("maxYear", String(filters.maxYear));
       if (filters?.genres.length) params.set("genres", filters.genres.join(","));
+      if (filters?.excludedGenres.length) {
+        params.set("withoutGenres", filters.excludedGenres.join(","));
+      }
       params.set("page", String(page));
       if (lang !== DEFAULT_LOCALE) params.set("lang", lang);
       if (region !== DEFAULT_REGION) params.set("region", region);

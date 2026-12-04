@@ -21,6 +21,20 @@ describe("createDrawClient", () => {
     expect(fetcher.mock.calls[1][0]).toBe("/api/search?title=Alien&year=1979");
   });
 
+  it("sends excluded genres to the discover route", async () => {
+    const fetcher = vi.fn((_url: string) => json({ page: 1, totalPages: 1, results: [] }));
+    const { deps } = createDrawClient(asFetch(fetcher));
+    await deps.discover([8], null, 1, {
+      minRuntime: null,
+      minRating: null,
+      minYear: null,
+      maxYear: null,
+      genres: [],
+      excludedGenres: [27, 99],
+    });
+    expect(fetcher.mock.calls[0][0]).toBe("/api/discover?providers=8&withoutGenres=27%2C99&page=1");
+  });
+
   it("tells an outage from a draw that found nothing", async () => {
     const down = createDrawClient(
       asFetch(() => json({}, 500)),

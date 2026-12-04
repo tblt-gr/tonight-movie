@@ -426,6 +426,7 @@ export async function discoverMovies(
     ...(filters.minYear ? { "primary_release_date.gte": `${filters.minYear}-01-01` } : {}),
     ...(filters.maxYear ? { "primary_release_date.lte": `${filters.maxYear}-12-31` } : {}),
     ...(filters.genres?.length ? { with_genres: filters.genres.join("|") } : {}),
+    ...(filters.excludedGenres?.length ? { without_genres: filters.excludedGenres.join("|") } : {}),
   });
   return {
     page: data.page ?? page,
