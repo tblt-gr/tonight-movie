@@ -490,6 +490,9 @@ body:has(.draw-page[data-room="dark"]) .site-header,
   border: 2px solid var(--text);
   background: var(--bg);
 }
+.genre-picker-panel:focus {
+  outline: none;
+}
 .genre-picker-panel[hidden] {
   display: none;
 }

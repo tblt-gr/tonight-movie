@@ -46,6 +46,7 @@ export function GenrePicker({ genres, excludedGenres, onChange }: Props) {
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState<CSSProperties>({});
+  const [announcement, setAnnouncement] = useState("");
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -82,6 +83,13 @@ export function GenrePicker({ genres, excludedGenres, onChange }: Props) {
     rowRefs.current[(index + count) % count]?.focus();
   }
 
+  function onRootKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Escape" || !open) return;
+    event.preventDefault();
+    setOpen(false);
+    buttonRef.current?.focus();
+  }
+
   function onButtonKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
@@ -99,12 +107,7 @@ export function GenrePicker({ genres, excludedGenres, onChange }: Props) {
       Home: 0,
       End: GENRES.length - 1,
     };
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      setOpen(false);
-      buttonRef.current?.focus();
-    } else if (event.key in moves) {
+    if (event.key in moves) {
       event.preventDefault();
       focusRow(moves[event.key]);
     }
@@ -114,6 +117,7 @@ export function GenrePicker({ genres, excludedGenres, onChange }: Props) {
     <div
       className="genre-picker"
       ref={rootRef}
+      onKeyDown={onRootKeyDown}
       onBlur={(event) => {
         if (!rootRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
       }}
@@ -138,10 +142,16 @@ export function GenrePicker({ genres, excludedGenres, onChange }: Props) {
         id={`${ids}-panel`}
         className="genre-picker-panel"
         hidden={!open}
+        // Takes the focus of a click on its own text or border, so that click does not close it.
+        tabIndex={-1}
         style={place}
         onKeyDown={onPanelKeyDown}
       >
-        <ul className="genre-picker-list" aria-labelledby={`${ids}-label`}>
+        <ul
+          className="genre-picker-list"
+          aria-labelledby={`${ids}-label`}
+          aria-describedby={`${ids}-help`}
+        >
           {GENRES.map((genre, index) => {
             const state = genreState(genre.name, genres, excludedGenres);
             const name = t.genres[genre.name] ?? genre.name;
@@ -155,7 +165,12 @@ export function GenrePicker({ genres, excludedGenres, onChange }: Props) {
                   className="genre-picker-row"
                   data-state={state}
                   aria-label={`${name}, ${t.filters.genreState[state]}`}
-                  onClick={() => onChange(cycleGenre(genre.name, genres, excludedGenres))}
+                  onClick={() => {
+                    const next = cycleGenre(genre.name, genres, excludedGenres);
+                    const nextState = genreState(genre.name, next.genres, next.excludedGenres);
+                    setAnnouncement(`${name}, ${t.filters.genreState[nextState]}`);
+                    onChange(next);
+                  }}
                 >
                   <span className="genre-picker-mark" aria-hidden="true">
                     {state === "included" && <Check />}
@@ -167,8 +182,13 @@ export function GenrePicker({ genres, excludedGenres, onChange }: Props) {
             );
           })}
         </ul>
-        <p className="genre-picker-help">{t.filters.genresHelp}</p>
+        <p id={`${ids}-help`} className="genre-picker-help">
+          {t.filters.genresHelp}
+        </p>
       </div>
+      <p className="sr-only" aria-live="polite">
+        {announcement}
+      </p>
     </div>
   );
 }
