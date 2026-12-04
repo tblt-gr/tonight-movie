@@ -31,6 +31,8 @@ export type Settings = {
   maxYear: number | null;
   /** French genre names, a film matches when it has any of them; empty for all genres. */
   genres: string[];
+  /** French genre names a film must not have; never also in `genres`. */
+  excludedGenres: string[];
   excludeSeen: boolean;
   /** Film keys, newest first, capped at `RECENT_DRAWS_LIMIT`. */
   recentDraws: string[];
@@ -75,6 +77,7 @@ export const DEFAULT_SETTINGS: Settings = {
   minYear: null,
   maxYear: null,
   genres: [],
+  excludedGenres: [],
   excludeSeen: true,
   recentDraws: [],
   region: null,
@@ -140,6 +143,11 @@ export function parseSettings(value: unknown): Settings | null {
     null,
   );
   const genres = optional(value.genres, (v) => textList(v, MAX_GENRES) ?? undefined, []);
+  const excludedGenres = optional(
+    value.excludedGenres,
+    (v) => textList(v, MAX_GENRES) ?? undefined,
+    [],
+  );
   // Settings saved before the country existed were made for France and keep it.
   const region = optional(
     value.region,
@@ -147,7 +155,7 @@ export function parseSettings(value: unknown): Settings | null {
     DEFAULT_REGION,
   );
   if (region === undefined) return null;
-  if (!services || !sources || !recentDraws || !genres) return null;
+  if (!services || !sources || !recentDraws || !genres || !excludedGenres) return null;
   if (maxDuration === undefined || typeof value.excludeSeen !== "boolean") return null;
   if (minDuration === undefined || minRating === undefined) return null;
   if (minYear === undefined || maxYear === undefined) return null;
@@ -160,6 +168,7 @@ export function parseSettings(value: unknown): Settings | null {
     minYear,
     maxYear,
     genres,
+    excludedGenres: excludedGenres.filter((name) => !genres.includes(name)),
     excludeSeen: value.excludeSeen,
     recentDraws,
     region,

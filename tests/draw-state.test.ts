@@ -274,4 +274,11 @@ describe("fine filters", () => {
       }),
     ).toBe(3);
   });
+
+  it("counts included and excluded genres as one filter", () => {
+    expect(countActiveFilters({ ...DEFAULT_SETTINGS, excludedGenres: ["Horreur"] })).toBe(1);
+    expect(
+      countActiveFilters({ ...DEFAULT_SETTINGS, genres: ["Drame"], excludedGenres: ["Horreur"] }),
+    ).toBe(1);
+  });
 });

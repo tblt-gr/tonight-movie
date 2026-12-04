@@ -27,3 +27,29 @@ export const MAX_GENRES = GENRES.length;
 export function genreIds(names: readonly string[]): number[] {
   return GENRES.filter((genre) => names.includes(genre.name)).map((genre) => genre.id);
 }
+
+export type GenreState = "neutral" | "included" | "excluded";
+
+export function genreState(
+  name: string,
+  genres: readonly string[],
+  excluded: readonly string[],
+): GenreState {
+  if (excluded.includes(name)) return "excluded";
+  return genres.includes(name) ? "included" : "neutral";
+}
+
+/** The lists after one click on `name`: neutral, then included, then excluded, then neutral. */
+export function cycleGenre(
+  name: string,
+  genres: readonly string[],
+  excluded: readonly string[],
+): { genres: string[]; excludedGenres: string[] } {
+  const state = genreState(name, genres, excluded);
+  const otherGenres = genres.filter((genre) => genre !== name);
+  const otherExcluded = excluded.filter((genre) => genre !== name);
+  return {
+    genres: state === "neutral" ? [...otherGenres, name] : otherGenres,
+    excludedGenres: state === "included" ? [...otherExcluded, name] : otherExcluded,
+  };
+}
