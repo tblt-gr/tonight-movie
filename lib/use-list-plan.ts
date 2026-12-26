@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LOOKUP_BATCH,
   planListPage,
@@ -62,11 +62,17 @@ export function useListPlan({
     [listFilms, filters, services, lang, region],
   );
   const [result, setResult] = useState({ request, limit: 0, plan: EMPTY_PLAN });
+  const purgedFor = useRef<typeof request | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
-    for (const id of details.keys()) {
-      if (!cachedDetails(id, lang, region)) details.delete(id);
+    // Not when only the limit grows: a dropped film, such as a failed lookup, is pending again
+    // and hides every film after it, so scrolling would empty the grid.
+    if (purgedFor.current !== request) {
+      purgedFor.current = request;
+      for (const id of details.keys()) {
+        if (!cachedDetails(id, lang, region)) details.delete(id);
+      }
     }
     const controller = new AbortController();
     const { signal } = controller;
